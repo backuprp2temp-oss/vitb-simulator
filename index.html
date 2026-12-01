@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>VIT Bhopal Simulator — a walkable campus in your browser</title>
+  <meta name="description" content="A walkable VIT Bhopal campus in your browser, laid out from real OpenStreetMap geometry. Follow the spine road from the main gate, cut through the academic blocks, find the Underbelly, and watch the sun go down over the pond." />
+  <meta name="theme-color" content="#060b16" />
+  <meta name="color-scheme" content="dark" />
+  <meta property="og:title" content="VIT Bhopal Simulator" />
+  <meta property="og:description" content="A walkable, stylized VIT Bhopal campus in your browser." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2a5c'/%3E%3Cpath d='M7 8h5l4 11 4-11h5l-6.6 17h-4.8z' fill='%23fff'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <canvas id="scene" aria-label="3D campus view"></canvas>
+
+  <div id="boot" class="boot">
+    <div class="boot-inner">
+      <div class="mark">VB</div>
+      <div class="boot-bar"><i id="bootBar"></i></div>
+      <p class="boot-note" id="bootNote">Building the campus…</p>
+    </div>
+  </div>
+
+  <section id="title" class="title">
+    <div class="title-veil"></div>
+    <div class="title-inner">
+      <div class="brandline">
+        <div class="mark small">VB</div>
+        <span>VIT Bhopal University · Kothri Kalan</span>
+      </div>
+      <h1>
+        <span class="line">VIT Bhopal</span>
+        <span class="line accent">Simulator</span>
+      </h1>
+      <p class="tagline">A walkable campus in your browser, laid out from real map data. Follow the spine road from the main gate, cut through the academic blocks, find the Underbelly, and watch the sun go down over the pond.</p>
+      <div class="title-actions">
+        <button type="button" class="btn solid" data-act="play">Enter campus <span class="arrow">→</span></button>
+        <button type="button" class="btn" data-act="customize">Customize character</button>
+      </div>
+      <div class="title-links">
+        <button type="button" class="link" data-act="explore">Landmarks</button>
+        <span class="dot">·</span>
+        <button type="button" class="link" data-act="help">Controls</button>
+        <span class="dot">·</span>
+        <button type="button" class="link" data-act="about">About</button>
+      </div>
+    </div>
+    <footer class="title-foot">
+      <span>Unofficial fan project · Built from OpenStreetMap data</span>
+      <span id="titleStatus">Preparing the campus…</span>
+    </footer>
+  </section>
+
+  <div id="hud" class="hud hidden">
+    <header class="hud-top">
+      <div class="chip brand-chip">
+        <span class="pulse"></span>
+        <b>VIT Bhopal</b>
+        <span class="sep">/</span>
+        <span class="muted">Simulator</span>
+      </div>
+      <div class="hud-actions">
+        <button type="button" class="chip btn-chip" data-act="time"><span class="icon-sun" id="timeIcon">☀</span><span id="timeLabel">Day</span></button>
+        <button type="button" class="chip btn-chip" data-act="explore">Landmarks</button>
+        <button type="button" class="chip icon" data-act="map" title="Campus map (M)">M</button>
+        <button type="button" class="chip icon" data-act="help" title="Controls (H)">?</button>
+      </div>
+    </header>
+
+    <button type="button" class="minimap" data-act="map" title="Open the campus map">
+      <canvas id="minimap"></canvas>
+      <span class="minimap-tag">Campus</span>
+    </button>
+
+    <div id="prompt" class="prompt hidden">
+      <kbd>E</kbd><span id="promptText"></span>
+    </div>
+
+    <footer class="hud-foot">
+      <div class="hintbar">
+        <span><kbd>WASD</kbd> walk</span>
+        <span><kbd>Shift</kbd> run</span>
+        <span><kbd>V</kbd> <span id="viewLabel">first person</span></span>
+        <span><kbd>E</kbd> explore</span>
+        <span><kbd>M</kbd> map</span>
+      </div>
+      <div class="foot-right">
+        <span id="clock">10:24</span>
+        <span class="foot-sep">·</span>
+        <span id="fps">60 fps</span>
+      </div>
+    </footer>
+  </div>
+
+  <aside id="explore" class="drawer hidden">
+    <header class="drawer-head">
+      <div>
+        <p class="eyebrow">Campus directory</p>
+        <h2>Landmarks</h2>
+      </div>
+      <button type="button" class="x" data-close="explore" aria-label="Close">×</button>
+    </header>
+    <input id="exploreSearch" type="search" placeholder="Search buildings, food, sport…" autocomplete="off" />
+    <div id="exploreList" class="explore-list"></div>
+    <p class="drawer-note">Pick a place to walk there. Distances are from where you are standing.</p>
+  </aside>
+
+  <article id="infoCard" class="info-card hidden">
+    <button type="button" class="x" data-close="info" aria-label="Close">×</button>
+    <p class="eyebrow" id="infoCat">Academic</p>
+    <h2 id="infoTitle">Central Library</h2>
+    <div class="tagrow" id="infoTags"></div>
+    <p class="info-desc" id="infoDesc"></p>
+    <div class="info-actions">
+      <button type="button" class="btn small solid" id="infoGo">Take me there</button>
+      <button type="button" class="btn small ghost" data-close="info">Close</button>
+    </div>
+  </article>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <button type="button" class="x" data-close="modal" aria-label="Close">×</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div id="customize" class="modal hidden">
+    <div class="modal-card wide">
+      <button type="button" class="x" data-close="customize" aria-label="Close">×</button>
+      <div class="customize-grid">
+        <div class="preview">
+          <canvas id="avatarPreview"></canvas>
+          <p class="preview-name" id="previewName">Student</p>
+          <p class="preview-note">Your avatar is visible in third person.</p>
+        </div>
+        <div class="options">
+          <p class="eyebrow">Your student</p>
+          <h2>Customize character</h2>
+          <label class="field">
+            <span>Name</span>
+            <input id="charName" maxlength="18" placeholder="Student" autocomplete="off" />
+          </label>
+          <div class="swatch-group"><span>Skin</span><div class="swatches" data-group="skin"></div></div>
+          <div class="swatch-group"><span>Hair</span><div class="swatches" data-group="hair"></div></div>
+          <div class="swatch-group"><span>Shirt</span><div class="swatches" data-group="shirt"></div></div>
+          <div class="swatch-group"><span>Trousers</span><div class="swatches" data-group="pants"></div></div>
+          <div class="swatch-group"><span>Shoes</span><div class="swatches" data-group="shoes"></div></div>
+          <div class="swatch-group"><span>Bag</span><div class="swatches" data-group="bag"></div></div>
+          <label class="toggle"><input type="checkbox" id="charCap" /> <span>Wear a cap</span></label>
+          <div class="custom-actions">
+            <button type="button" class="btn small ghost" id="charRandom">Surprise me</button>
+            <button type="button" class="btn small solid" id="charDone">Save &amp; close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="mapModal" class="modal hidden">
+    <div class="modal-card wide map-card">
+      <button type="button" class="x" data-close="map" aria-label="Close">×</button>
+      <header class="map-head">
+        <div>
+          <p class="eyebrow">Campus map</p>
+          <h2>VIT Bhopal</h2>
+        </div>
+        <p class="map-sub">Click anywhere to walk there. North is up.</p>
+      </header>
+      <div class="bigmap-wrap"><canvas id="bigmap"></canvas></div>
+    </div>
+  </div>
+
+  <div id="touch" class="touch hidden">
+    <div id="stick" class="stick"><i></i></div>
+    <div class="touch-actions">
+      <button type="button" data-touch="jump">Jump</button>
+      <button type="button" data-touch="interact">E</button>
+    </div>
+  </div>
+
+  <div id="lockHint" class="lock-hint hidden">Click to look around · Esc to release</div>
+  <div id="toast" class="toast"></div>
+  <div id="reticle" class="reticle hidden"></div>
+  <div id="flash" class="flash"></div>
+
+  <noscript><div class="noscript">This simulator needs JavaScript and WebGL 2.</div></noscript>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
+
