@@ -4,6 +4,8 @@ A walkable VIT Bhopal campus that runs in the browser. Walk in through the main 
 
 Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). Every texture and model is generated in code — there are no external runtime assets, no trackers and no server.
 
+**Live at <https://backuprp2temp-oss.github.io/vitb-simulator/>**
+
 > **Unofficial fan project.** Not affiliated with VIT Bhopal University. Building footprints, roads, footpaths and ponds are derived from [OpenStreetMap](https://www.openstreetmap.org/) data (© OpenStreetMap contributors, ODbL) and projected onto a flat local plane. The campus is simplified to boxes for the game, a few amenities that OSM does not map are placed approximately, and the boundary is schematic — it is not survey data. Campus details change; check the university's own pages for anything official.
 
 ## Run it
@@ -21,6 +23,20 @@ npm run preview    # http://localhost:4173
 ```
 
 You need a browser with WebGL 2 (any current Chrome, Edge, Firefox or Safari) and Node 18+ to build.
+
+## Deploy
+
+The app is a fully static bundle, so it deploys as-is — no server, no environment variables.
+
+**GitHub Pages (live)** — pushing to `main` runs `.github/workflows/deploy.yml`, which builds with `npm ci && npm run build` and publishes `dist/` to GitHub Pages. The Pages source is set to *GitHub Actions*, so there is nothing else to configure.
+
+```bash
+git push origin main     # builds and deploys automatically
+```
+
+Every push to `main` redeploys. Check the run under **Actions → Deploy to GitHub Pages**. To publish by hand, use the workflow's **Run workflow** button.
+
+**Any other static host** — `npm run build` emits `dist/`; upload that directory to Netlify, Vercel, Cloudflare Pages, Firebase Hosting, S3, or any web server. `vite.config.js` sets `base: './'`, so assets resolve correctly under a subpath as well as at a domain root.
 
 ## Controls
 
